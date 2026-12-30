@@ -19,6 +19,7 @@ int main(int argc, char* argv[]) {
         if (!options.screensaver) vge::refreshScenes(/*includeUncompiled=*/true);
 
         // Before the window opens, so a wrong name fails without a flash
+        if (options.scene.empty()) options.scene = vge::getDefaultSceneName();
         options.scene = vge::resolveSceneName(options.scene);
 
         // Created inside the try so that startup errors (no GPU, missing shader) get printed too

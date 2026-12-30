@@ -23,10 +23,6 @@ public:
                 const std::string& name);
     ~ShaderScene() override;
 
-    // The names of all screensavers, from the .frag files. The editor can also use ones that
-    // haven't been compiled yet, because it compiles them itself.
-    static std::vector<std::string> findShaders(bool includeUncompiled);
-
     void init() override;
     void update(FrameInfo& frameInfo) override;
     void render(FrameInfo& frameInfo) override;
@@ -41,7 +37,6 @@ private:
     void createPipelineLayout();
     void createParamBuffers();
     std::unique_ptr<Pipeline> createPipeline() const;
-    std::filesystem::file_time_type newestSourceTime() const;
 
     std::string shaderPath;  // from the project root, e.g. shaders/screensavers/example.frag
     ShaderParams params;

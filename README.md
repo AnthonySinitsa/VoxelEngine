@@ -93,6 +93,16 @@ The editor reloads the shader every time you save it, along with anything in `sh
 ./build/debug/VgeEngine --screensaver --scene example    # fullscreen
 ```
 
+To use it as your real screensaver, install it:
+
+```bash
+./unixBuild.sh install                 # builds, then copies one file to ~/.local/bin/vge
+vge --screensaver                      # a random screensaver
+vge --screensaver --scene example
+```
+
+`vge` has the shaders built in and doesn't need this folder. It only changes when you install again, so unfinished work here can't break it.
+
 The inputs (`time`, `resolution`, `seed`, ...) and the `PARAMS` block that makes the sliders are explained in `shaders/lib/screensaver.glsl`. The rest of `shaders/lib/` has SDF shapes, noise and colors to `#include`.
 
 ---

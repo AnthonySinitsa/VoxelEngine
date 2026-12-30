@@ -8,7 +8,8 @@ namespace vge {
 struct AppOptions {
     bool screensaver = false;
     bool showHelp = false;
-    std::string scene = "galaxy";
+    bool vsync = true;  // only the editor can turn it off
+    std::string scene;        // empty means getDefaultSceneName()
     int fps = 30;             // screensaver frame rate cap, 0 means every screen refresh
     std::string monitor;  // e.g. "DP-1", empty means GLFW's primary monitor
 };

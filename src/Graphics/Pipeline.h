@@ -55,8 +55,6 @@ class Pipeline {
     static void defaultPipelineConfigInfo(PipelineConfigInfo& configInfo);
 
    private:
-    static std::vector<char> readFile(const std::string& filepath);
-
     // Functions for creating graphics and compute pipelines
     void createGraphicsPipeline(const std::string& vertFilepath, const std::string& fragFilepath,
                                 const PipelineConfigInfo& configInfo);

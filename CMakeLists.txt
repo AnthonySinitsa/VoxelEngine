@@ -66,7 +66,14 @@ if(NOT Vulkan_FOUND)
 endif()
 
 # --- Source Files ---
-file(GLOB_RECURSE SOURCES ${PROJECT_SOURCE_DIR}/src/*.cpp)
+# Two programs are built from the same engine code:
+#   VgeEngine  for development: reads shaders from this folder, has hot reload and all scenes
+#   vge        for installing: has the screensaver shaders inside it and needs no other files
+file(GLOB_RECURSE COMMON_SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/*.cpp)
+set(DEV_SOURCES ${COMMON_SOURCES})
+list(FILTER DEV_SOURCES INCLUDE REGEX "/src/(Targets/Dev|Scenes/Galaxy|Scenes/Light|systems)/")
+file(GLOB INSTALLED_SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/Targets/Installed/*.cpp)
+list(REMOVE_ITEM COMMON_SOURCES ${DEV_SOURCES} ${INSTALLED_SOURCES})
 
 set(IMGUI_SOURCES
     ${imgui_SOURCE_DIR}/imgui.cpp
@@ -78,11 +85,10 @@ set(IMGUI_SOURCES
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
 )
 
-add_executable(${PROJECT_NAME} ${SOURCES} ${IMGUI_SOURCES})
+# An object library compiles the shared code once and links it into both programs
+add_library(vge_common OBJECT ${COMMON_SOURCES} ${IMGUI_SOURCES})
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE ENGINE_DIR="${CMAKE_SOURCE_DIR}/")
-
-target_include_directories(${PROJECT_NAME} PUBLIC
+target_include_directories(vge_common PUBLIC
     ${PROJECT_SOURCE_DIR}/src
     ${imgui_SOURCE_DIR}
     ${imgui_SOURCE_DIR}/backends
@@ -90,12 +96,16 @@ target_include_directories(${PROJECT_NAME} PUBLIC
     ${Vulkan_INCLUDE_DIRS}
 )
 
-target_link_libraries(${PROJECT_NAME}
-    PRIVATE
+target_link_libraries(vge_common
+    PUBLIC
     glfw
     glm::glm
     Vulkan::Vulkan
 )
+
+add_executable(${PROJECT_NAME} ${DEV_SOURCES})
+target_link_libraries(${PROJECT_NAME} PRIVATE vge_common)
+target_compile_definitions(${PROJECT_NAME} PRIVATE ENGINE_DIR="${CMAKE_SOURCE_DIR}/")
 
 # --- Shader Compilation ---
 find_program(GLSL_VALIDATOR glslangValidator HINTS
@@ -142,3 +152,38 @@ endforeach(GLSL)
 
 add_custom_target(Shaders DEPENDS ${SPIRV_BINARY_FILES})
 add_dependencies(${PROJECT_NAME} Shaders)
+
+# --- The installed program ---
+# Each screensaver goes in twice: compiled to run it, and as text because PARAMS is read from that
+file(GLOB SCREENSAVERS CONFIGURE_DEPENDS "${SHADER_SOURCE_DIR}/screensavers/*.frag")
+set(EMBEDDED_FILES ${SHADER_SOURCE_DIR}/fullscreen.vert.spv)
+foreach(SCREENSAVER ${SCREENSAVERS})
+    list(APPEND EMBEDDED_FILES ${SCREENSAVER} ${SCREENSAVER}.spv)
+endforeach()
+
+set(EMBED_LINES "")
+foreach(FILE ${EMBEDDED_FILES})
+    file(RELATIVE_PATH RELATIVE ${PROJECT_SOURCE_DIR} ${FILE})
+    string(APPEND EMBED_LINES "${RELATIVE}\n")
+endforeach()
+set(EMBED_LIST ${CMAKE_BINARY_DIR}/embedded_files.txt)
+file(GENERATE OUTPUT ${EMBED_LIST} CONTENT "${EMBED_LINES}")
+
+set(EMBED_SCRIPT ${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake)
+set(EMBED_OUTPUT ${CMAKE_BINARY_DIR}/EmbeddedFiles.cpp)
+add_custom_command(
+    OUTPUT ${EMBED_OUTPUT}
+    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR} -DLIST=${EMBED_LIST}
+            -DOUTPUT=${EMBED_OUTPUT} -P ${EMBED_SCRIPT}
+    DEPENDS ${EMBEDDED_FILES} ${EMBED_LIST} ${EMBED_SCRIPT}
+    COMMENT "Building the screensavers into vge"
+)
+
+add_executable(vge ${INSTALLED_SOURCES} ${EMBED_OUTPUT})
+target_link_libraries(vge PRIVATE vge_common)
+# Shaders are compiled by one target only, or a parallel build could write the same file twice
+add_dependencies(vge Shaders)
+
+# Own component, so that installing doesn't also install the headers of the dependencies
+include(GNUInstallDirs)
+install(TARGETS vge RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT vge)

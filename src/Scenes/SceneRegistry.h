@@ -14,7 +14,7 @@ struct SceneEntry {
     std::function<std::unique_ptr<Scene>(VgeDevice&, Renderer&, VkDescriptorSetLayout)> create;
 };
 
-// Every scene the engine knows: the C++ scenes listed in SceneRegistry.cpp, plus every shader in
+// Every scene the engine knows: the C++ scenes from getCppScenes(), plus every shader in
 // shaders/screensavers/, which are found by themselves.
 const std::vector<SceneEntry>& getScenes();
 
@@ -26,5 +26,9 @@ const SceneEntry& findScene(const std::string& name);
 
 // Turns "random" into the name of a real scene, and checks that any other name exists
 std::string resolveSceneName(const std::string& name);
+
+// These two differ between VgeEngine and vge, see src/Targets/
+std::vector<SceneEntry> getCppScenes();
+std::string getDefaultSceneName();
 
 }  // namespace vge

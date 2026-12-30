@@ -1,20 +1,13 @@
 #include "ShaderScene.h"
 
-#include "../../Graphics/ShaderCompiler.h"
+#include "../../Graphics/ShaderFiles.h"
 #include "imgui.h"
 
 // std
-#include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <random>
-#include <sstream>
 #include <stdexcept>
-
-#ifndef ENGINE_DIR
-#define ENGINE_DIR "../"
-#endif
 
 namespace vge {
 
@@ -28,31 +21,6 @@ struct FrameInputs {
     float time;
     float seed;
 };
-
-static std::string readText(const std::string& path) {
-    std::ifstream file{path};
-    if (!file) throw std::runtime_error("failed to open file: " + path);
-    std::ostringstream text;
-    text << file.rdbuf();
-    return text.str();
-}
-
-std::vector<std::string> ShaderScene::findShaders(bool includeUncompiled) {
-    namespace fs = std::filesystem;
-    std::vector<std::string> names;
-
-    const fs::path folder = ENGINE_DIR + SHADER_FOLDER;
-    if (!fs::is_directory(folder)) return names;
-
-    for (const auto& file : fs::directory_iterator{folder}) {
-        if (file.path().extension() != ".frag") continue;
-        if (includeUncompiled || fs::exists(file.path().string() + ".spv")) {
-            names.push_back(file.path().stem().string());
-        }
-    }
-    std::sort(names.begin(), names.end());
-    return names;
-}
 
 ShaderScene::ShaderScene(VgeDevice& device,
                          Renderer& renderer,
@@ -75,34 +43,27 @@ void ShaderScene::init() {
     // A mistake in the shader isn't thrown but kept as the scene's error, so that the editor stays
     // open and hotReload() can pick up the fix
     try {
-        params = ShaderParams::parse(readText(ENGINE_DIR + shaderPath), shaderPath);
+        params = ShaderParams::parse(readShaderSource(shaderPath), shaderPath);
         createParamBuffers();
         pipeline = createPipeline();
 
-        loadedTime = std::filesystem::last_write_time(ENGINE_DIR + shaderPath + ".spv");
-        pipelineMatchesParams = newestSourceTime() <= loadedTime;
+        loadedTime = shaderBinaryTime(shaderPath);
+        pipelineMatchesParams = shaderSourceTime(shaderPath) <= loadedTime;
     } catch (const std::exception& e) {
         error = e.what();
     }
 }
 
-std::filesystem::file_time_type ShaderScene::newestSourceTime() const {
-    namespace fs = std::filesystem;
-    fs::file_time_type newest = fs::last_write_time(ENGINE_DIR + shaderPath);
-    for (const auto& file : fs::directory_iterator{ENGINE_DIR "shaders/lib"}) {
-        newest = std::max(newest, file.last_write_time());
-    }
-    return newest;
-}
-
 void ShaderScene::hotReload() {
+    if (isInstalledBuild()) return;
+
     // Asking for file times is cheap, but there's no need to do it thousands of times a second
     const auto now = std::chrono::steady_clock::now();
     if (now < nextCheck) return;
     nextCheck = now + std::chrono::milliseconds(200);
 
     try {
-        const auto newest = newestSourceTime();
+        const auto newest = shaderSourceTime(shaderPath);
         if (newest <= loadedTime) return;
         // Remember it before compiling: a save during the compile then counts as a new change
         loadedTime = newest;
@@ -112,7 +73,7 @@ void ShaderScene::hotReload() {
 
     try {
         // Everything that can fail comes first, while the old version is still in place
-        auto newParams = ShaderParams::parse(readText(ENGINE_DIR + shaderPath), shaderPath);
+        auto newParams = ShaderParams::parse(readShaderSource(shaderPath), shaderPath);
         if (std::string errors = compileShader(shaderPath); !errors.empty()) {
             throw std::runtime_error(errors);
         }

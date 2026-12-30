@@ -381,7 +381,8 @@ VkSurfaceFormatKHR VgeSwapChain::chooseSwapSurfaceFormat(
 VkPresentModeKHR VgeSwapChain::chooseSwapPresentMode(
     const std::vector<VkPresentModeKHR>& availablePresentModes) {
     // Mailbox renders as fast as it can and shows the newest finished frame: low latency, but the
-    // GPU never rests. Fine for the editor, wasteful for a screensaver.
+    // GPU never rests, and thousands of frames a second can make it whine audibly. Only useful for
+    // measuring how fast a scene can run.
     if (!vsync) {
         for (const auto& availablePresentMode : availablePresentModes) {
             if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {

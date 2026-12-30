@@ -42,7 +42,7 @@ private:
                      options.monitor,
                      options.screensaver ? "vge-screensaver" : "vge"};
     VgeDevice vgeDevice{vgeWindow};
-    Renderer vgeRenderer{vgeWindow, vgeDevice, /*vsync=*/options.screensaver};
+    Renderer vgeRenderer{vgeWindow, vgeDevice, options.vsync};
 
     // note: order of desclaration matters
     std::unique_ptr<VgeDescriptorPool> globalPool{};

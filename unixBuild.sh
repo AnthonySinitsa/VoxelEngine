@@ -35,18 +35,21 @@ install_dependencies() {
 
 # --- Arguments ---
 usage() {
-    echo "Usage: ./unixBuild.sh [debug|release] [--run]"
+    echo "Usage: ./unixBuild.sh [debug|release|install] [--run]"
     echo "  debug    validation layers on, no optimization (default)"
     echo "  release  validation layers off, optimized"
+    echo "  install  build release, then copy the screensaver to ~/.local/bin/vge"
     echo "  --run    start the engine after a successful build"
 }
 
 BUILD_TYPE=Debug
 RUN=false
+INSTALL=false
 for arg in "$@"; do
     case "$arg" in
         debug) BUILD_TYPE=Debug ;;
         release) BUILD_TYPE=Release ;;
+        install) BUILD_TYPE=Release; INSTALL=true ;;
         --run) RUN=true ;;
         -h | --help) usage; exit 0 ;;
         *) echo "Unknown argument: $arg"; usage; exit 1 ;;
@@ -84,6 +87,13 @@ if ! cmake --build "$BUILD_DIR" --parallel "$(nproc)"; then
 fi
 
 echo "Done: ./$BUILD_DIR/VgeEngine"
+
+if [ "$INSTALL" = true ]; then
+    if ! cmake --install "$BUILD_DIR" --component vge --prefix "$HOME/.local"; then
+        echo "Install failed"
+        exit 1
+    fi
+fi
 
 if [ "$RUN" = true ]; then
     "./$BUILD_DIR/VgeEngine"

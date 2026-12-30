@@ -1,6 +1,7 @@
 #include "ImGuiManager.h"
 
 #include "../Device/Device.h"
+#include "../Graphics/ShaderFiles.h"
 #include "../Rendering/Renderer.h"
 #include "../Scenes/SceneRegistry.h"
 #include "../Window.h"
@@ -56,6 +57,8 @@ VgeImgui::VgeImgui(Window& window, VgeDevice& device, Renderer& renderer, uint32
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     (void)io;
+    // Settings files go in the current folder: fine in the repo, litter anywhere else
+    if (isInstalledBuild()) io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     // Setup Dear ImGui style
@@ -128,6 +131,7 @@ void VgeImgui::render(VkCommandBuffer commandBuffer) {
 }
 
 void VgeImgui::saveSettings() {
+    if (isInstalledBuild()) return;
     std::ofstream outFile(settingsFilePath);
     if (outFile.is_open()) {
         outFile << clear_color.x << " " << clear_color.y << " " << clear_color.z << " "
@@ -137,6 +141,7 @@ void VgeImgui::saveSettings() {
 }
 
 void VgeImgui::loadSettings() {
+    if (isInstalledBuild()) return;
     std::ifstream inFile(settingsFilePath);
     if (inFile.is_open()) {
         inFile >> clear_color.x >> clear_color.y >> clear_color.z >> clear_color.w;

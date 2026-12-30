@@ -1,7 +1,6 @@
 #include "SceneRegistry.h"
 
-#include "Galaxy/GalaxyScene.h"
-#include "Light/LightScene.h"
+#include "../Graphics/ShaderFiles.h"
 #include "Shader/ShaderScene.h"
 
 // std
@@ -10,24 +9,11 @@
 
 namespace vge {
 
-// Builds a list entry for any scene class with the usual constructor
-template <typename SceneType>
-static SceneEntry entry(std::string name) {
-    return {std::move(name),
-            [](VgeDevice& device, Renderer& renderer, VkDescriptorSetLayout globalSetLayout) {
-                return std::make_unique<SceneType>(device, renderer, globalSetLayout);
-            }};
-}
-
 static std::vector<SceneEntry> buildSceneList(bool includeUncompiled) {
-    // To add a C++ scene: include its header above and add a line here
-    std::vector<SceneEntry> scenes{
-        entry<GalaxyScene>("galaxy"),
-        entry<LightScene>("light"),
-    };
+    std::vector<SceneEntry> scenes = getCppScenes();
 
     // All shaders use the same class, which gets the shader's name as an extra argument
-    for (const auto& name : ShaderScene::findShaders(includeUncompiled)) {
+    for (const auto& name : listScreensavers(includeUncompiled)) {
         scenes.push_back({name, [name](VgeDevice& device, Renderer& renderer,
                                        VkDescriptorSetLayout globalSetLayout) {
                               return std::make_unique<ShaderScene>(device, renderer,
@@ -61,6 +47,8 @@ const SceneEntry& findScene(const std::string& name) {
 
 std::string resolveSceneName(const std::string& name) {
     if (name != "random") return findScene(name).name;
+
+    if (getScenes().empty()) throw std::runtime_error("there are no scenes to pick from");
 
     std::random_device seed;
     std::uniform_int_distribution<size_t> pick{0, getScenes().size() - 1};

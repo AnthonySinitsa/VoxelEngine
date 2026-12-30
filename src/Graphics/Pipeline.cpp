@@ -4,15 +4,11 @@
 
 #include <cassert>
 #include <cstdint>
-#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
 #include "../Models/Model.h"
-
-#ifndef ENGINE_DIR
-#define ENGINE_DIR "../"
-#endif
+#include "ShaderFiles.h"
 
 namespace vge {
 
@@ -62,25 +58,6 @@ Pipeline::~Pipeline() {
     }
 }
 
-std::vector<char> Pipeline::readFile(const std::string& filepath) {
-    std::string enginePath = ENGINE_DIR + filepath;
-    std::ifstream file{enginePath, std::ios::ate | std::ios::binary};
-
-    if (!file.is_open()) {
-        throw std::runtime_error("Failed to open file: " + enginePath);
-    }
-
-    size_t fileSize = static_cast<size_t>(file.tellg());
-    std::vector<char> buffer(fileSize);
-
-    file.seekg(0);
-    file.read(buffer.data(), fileSize);
-
-    file.close();
-
-    return buffer;
-}
-
 void Pipeline::createGraphicsPipeline(const std::string& vertFilepath,
                                       const std::string& fragFilepath,
                                       const PipelineConfigInfo& configInfo) {
@@ -88,8 +65,8 @@ void Pipeline::createGraphicsPipeline(const std::string& vertFilepath,
            "Cannot create graphics pipeline:: no piplineLayout provided in configInfo");
     assert(configInfo.renderPass != VK_NULL_HANDLE &&
            "Cannot create graphics pipeline:: no renderPass provided in configInfo");
-    auto vertCode = readFile(vertFilepath);
-    auto fragCode = readFile(fragFilepath);
+    auto vertCode = readShaderBinary(vertFilepath);
+    auto fragCode = readShaderBinary(fragFilepath);
 
     createShaderModule(vertCode, &vertShaderModule);
     createShaderModule(fragCode, &fragShaderModule);
@@ -150,7 +127,7 @@ void Pipeline::createGraphicsPipeline(const std::string& vertFilepath,
 
 void Pipeline::createComputePipeline(const std::string& compFilepath,
                                      const PipelineConfigInfo& configInfo) {
-    auto compCode = readFile(compFilepath);
+    auto compCode = readShaderBinary(compFilepath);
 
     createShaderModule(compCode, &compShaderModule);
 

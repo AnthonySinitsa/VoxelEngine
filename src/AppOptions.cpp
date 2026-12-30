@@ -1,5 +1,6 @@
 #include "AppOptions.h"
 
+#include "Graphics/ShaderFiles.h"
 #include "Scenes/SceneRegistry.h"
 
 // std
@@ -42,6 +43,8 @@ AppOptions parseOptions(int argc, char* argv[]) {
             options.scene = nextValue();
         } else if (arg == "--monitor") {
             options.monitor = nextValue();
+        } else if (arg == "--no-vsync") {
+            options.vsync = false;
         } else if (arg == "--fps") {
             options.fps = parseFps(nextValue());
             fpsGiven = true;
@@ -56,6 +59,9 @@ AppOptions parseOptions(int argc, char* argv[]) {
         throw std::invalid_argument("--monitor only works together with --screensaver");
     }
 
+    if (!options.vsync && options.screensaver) {
+        throw std::invalid_argument("--no-vsync only works in the editor, not with --screensaver");
+    }
     if (fpsGiven && !options.screensaver) {
         throw std::invalid_argument("--fps only works together with --screensaver");
     }
@@ -64,12 +70,16 @@ AppOptions parseOptions(int argc, char* argv[]) {
 }
 
 void printUsage() {
-    std::cout << "Usage: VgeEngine [options]\n"
+    std::cout << "Usage: " << (isInstalledBuild() ? "vge" : "VgeEngine")
+              << " [options]\n"
                  "  (no options)      open the editor\n"
                  "  --screensaver     fullscreen, no UI, no cursor (any input quits)\n"
-                 "  --scene <name>    scene to start with, galaxy by default (see below)\n"
+                 "  --scene <name>    scene to start with, "
+              << getDefaultSceneName()
+              << " by default (see below)\n"
                  "  --monitor <name>  monitor for the screensaver, e.g. DP-1\n"
                  "  --fps <number>    screensaver fps cap, 30 by default, 0 = screen refresh rate\n"
+                 "  --no-vsync        editor without a frame rate limit, to see how fast a scene can run\n"
                  "  --help            show this text\n"
                  "Scenes: random";
     for (const auto& scene : getScenes()) std::cout << ", " << scene.name;
