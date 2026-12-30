@@ -11,7 +11,8 @@
 namespace vge {
 class Window {
 public:
-    Window(int w, int h, std::string name, bool fullscreen = false);
+    // monitorName picks the monitor for fullscreen, empty means GLFW's primary monitor
+    Window(int w, int h, std::string name, bool fullscreen = false, std::string monitorName = "");
     ~Window();
 
     Window(const Window&) = delete;
@@ -35,11 +36,13 @@ public:
 
     void createWindowSurface(VkInstance instance, VkSurfaceKHR* surface);
     void toggleFullscreen();
+    void hideCursor();
 
 private:
     static void frameBufferResizeCallback(GLFWwindow* window, int width, int height);
 
     void initWindow();
+    static GLFWmonitor* findMonitor(const std::string& name);
 
     int width;
     int height;
@@ -47,6 +50,7 @@ private:
     bool isFullscreen = false;
 
     std::string windowName;
+    std::string monitorName;
     GLFWwindow* window;
 };
 }  // namespace vge

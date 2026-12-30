@@ -8,6 +8,7 @@
 #include "Presentation/SwapChain.h"
 #include "Rendering/Renderer.h"
 #include "Scenes/Galaxy/GalaxyScene.h"
+#include "Scenes/Light/LightScene.h"
 #include "systems/PointLight/PointLightSystem.h"
 #include "systems/RenderSystem.h"
 
@@ -25,10 +26,11 @@
 #include <cassert>
 #include <chrono>
 #include <memory>
+#include <stdexcept>
 
 namespace vge {
 
-VulkanApplication::VulkanApplication() {
+VulkanApplication::VulkanApplication(const AppOptions& options) : options{options} {
     // Initialize global descriptor pool
     globalPool =
         VgeDescriptorPool::Builder(vgeDevice)
@@ -38,16 +40,28 @@ VulkanApplication::VulkanApplication() {
 
     createDescriptorSetLayout();
 
-    currentScene = std::unique_ptr<Scene>(
-        new GalaxyScene(vgeDevice, vgeRenderer, globalSetLayout->getDescriptorSetLayout()));
+    currentScene = createScene(options.scene);
 
-    // Initialize ImGui
+    if (options.screensaver) {
+        vgeWindow.hideCursor();
+        vgeRenderer.setBackgroundColor(0.f, 0.f, 0.f, 1.f);  // real black, for OLED
+        return;
+    }
+
+    // Initialize ImGui, for the editor only
     vgeImgui = std::make_unique<VgeImgui>(vgeWindow, vgeDevice, vgeRenderer,
                                           VgeSwapChain::MAX_FRAMES_IN_FLIGHT, &currentScene,
                                           globalSetLayout->getDescriptorSetLayout(), &input);
 }
 
 VulkanApplication::~VulkanApplication() {}
+
+std::unique_ptr<Scene> VulkanApplication::createScene(const std::string& name) {
+    VkDescriptorSetLayout layout = globalSetLayout->getDescriptorSetLayout();
+    if (name == "galaxy") return std::make_unique<GalaxyScene>(vgeDevice, vgeRenderer, layout);
+    if (name == "light") return std::make_unique<LightScene>(vgeDevice, vgeRenderer, layout);
+    throw std::invalid_argument("unknown scene: " + name);
+}
 
 void VulkanApplication::createDescriptorSetLayout() {
     globalSetLayout =
@@ -94,10 +108,15 @@ void VulkanApplication::run() {
                 .count();
         currentTime = newTime;
 
-        input.update(vgeWindow.getGLFWwindow());  // Toggle mouse lock/unlock
-        input.moveInPlaneXZ(vgeWindow.getGLFWwindow(), frameTime,
-                            viewerObject);  // Update camera
-        input.mouseMove(vgeWindow.getGLFWwindow(), viewerObject);
+        if (options.screensaver) {
+            // The camera stays where it is
+            if (input.isEscapePressed(vgeWindow.getGLFWwindow())) break;
+        } else {
+            input.update(vgeWindow.getGLFWwindow());  // Toggle mouse lock/unlock
+            input.moveInPlaneXZ(vgeWindow.getGLFWwindow(), frameTime,
+                                viewerObject);  // Update camera
+            input.mouseMove(vgeWindow.getGLFWwindow(), viewerObject);
+        }
 
         camera.setViewYXZ(viewerObject.transform.translation,
                           viewerObject.transform.rotation);  // Update camera view matrix
@@ -144,11 +163,13 @@ void VulkanApplication::run() {
                 currentScene->render(frameInfo);
             }
 
-            vgeImgui->newFrame();
-            vgeImgui->beginDockspace();
-            vgeImgui->runHierarchy();
-            vgeImgui->endDockspace();
-            vgeImgui->render(commandBuffer);
+            if (vgeImgui) {
+                vgeImgui->newFrame();
+                vgeImgui->beginDockspace();
+                vgeImgui->runHierarchy();
+                vgeImgui->endDockspace();
+                vgeImgui->render(commandBuffer);
+            }
 
             vgeRenderer.endSwapChainRenderPass(commandBuffer);
             vgeRenderer.endFrame();

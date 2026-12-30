@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AppOptions.h"
 #include "Descriptor/Descriptors.h"
 #include "Device/Device.h"
 #include "Game/GameObject.h"
@@ -12,6 +13,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <memory>
+#include <string>
 
 namespace vge {
 class VulkanApplication {
@@ -19,7 +21,7 @@ public:
     static constexpr int WIDTH = 1800;
     static constexpr int HEIGHT = 900;
 
-    VulkanApplication();
+    explicit VulkanApplication(const AppOptions& options);
     ~VulkanApplication();
 
     VulkanApplication(const VulkanApplication&) = delete;
@@ -30,8 +32,12 @@ public:
 private:
     void loadGameObjects();
     void createDescriptorSetLayout();
+    std::unique_ptr<Scene> createScene(const std::string& name);
 
-    Window vgeWindow{WIDTH, HEIGHT, "AAAAAAAAAA"};
+    // Must stay first: the window below is created from it
+    AppOptions options;
+
+    Window vgeWindow{WIDTH, HEIGHT, "VoxelEngine", options.screensaver, options.monitor};
     VgeDevice vgeDevice{vgeWindow};
     Renderer vgeRenderer{vgeWindow, vgeDevice};
 
@@ -40,7 +46,7 @@ private:
     std::unique_ptr<VgeDescriptorSetLayout> globalSetLayout{};
     GameObject::Map gameObjects;
 
-    std::unique_ptr<VgeImgui> vgeImgui{};
+    std::unique_ptr<VgeImgui> vgeImgui{};  // stays empty in screensaver mode
     std::unique_ptr<Scene> currentScene;
     Input input{};
 };
