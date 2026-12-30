@@ -276,6 +276,12 @@ void VgeImgui::runHierarchy() {
 
     // Only render scene UI if there's an active scene
     if (Scene* scene = sceneManager.getScene()) {
+        if (!scene->getError().empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.3f, 1.0f));
+            ImGui::TextWrapped("%s", scene->getError().c_str());
+            ImGui::PopStyleColor();
+            ImGui::Separator();
+        }
         scene->renderUI();
     }
     renderPerformanceMetrics();

@@ -14,8 +14,12 @@ struct SceneEntry {
     std::function<std::unique_ptr<Scene>(VgeDevice&, Renderer&, VkDescriptorSetLayout)> create;
 };
 
-// Every scene the engine knows. Add new ones to the list in SceneRegistry.cpp.
+// Every scene the engine knows: the C++ scenes listed in SceneRegistry.cpp, plus every shader in
+// shaders/screensavers/, which are found by themselves.
 const std::vector<SceneEntry>& getScenes();
+
+// Looks for shaders again. The editor does this while running, so new files show up by themselves.
+void refreshScenes(bool includeUncompiled);
 
 // Throws std::invalid_argument, listing the valid names, if there's no such scene
 const SceneEntry& findScene(const std::string& name);

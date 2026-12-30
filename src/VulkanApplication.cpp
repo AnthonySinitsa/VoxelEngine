@@ -7,6 +7,7 @@
 #include "Input/Input.h"
 #include "Presentation/SwapChain.h"
 #include "Rendering/Renderer.h"
+#include "Scenes/SceneRegistry.h"
 
 // libs
 #define GLM_FORCE_RADIANS
@@ -23,6 +24,7 @@
 #include <cassert>
 #include <chrono>
 #include <memory>
+#include <stdexcept>
 #include <thread>
 
 namespace vge {
@@ -43,6 +45,10 @@ VulkanApplication::VulkanApplication(const AppOptions& options) : options{option
     sceneManager->applyRequest();
 
     if (options.screensaver) {
+        // Nobody is there to fix it, so quit instead of showing a black screen
+        const std::string& error = sceneManager->getScene()->getError();
+        if (!error.empty()) throw std::runtime_error(error);
+
         vgeWindow.hideCursor();
         vgeRenderer.setBackgroundColor(0.f, 0.f, 0.f, 1.f);  // real black, for OLED
         return;
@@ -95,6 +101,7 @@ void VulkanApplication::run() {
                                             std::chrono::duration<double>(1.0 / options.fps))
                                       : Clock::duration::zero();
     auto nextFrame = Clock::now();
+    auto nextSceneSearch = Clock::now();
 
     if (options.screensaver) vgeWindow.closeOnInput();
 
@@ -132,6 +139,14 @@ void VulkanApplication::run() {
         // Switch scenes here, while no frame is being recorded
         sceneManager->applyRequest();
         Scene* currentScene = sceneManager->getScene();
+
+        if (!options.screensaver) {
+            if (currentScene) currentScene->hotReload();
+            if (Clock::now() >= nextSceneSearch) {
+                refreshScenes(/*includeUncompiled=*/true);
+                nextSceneSearch = Clock::now() + std::chrono::seconds(1);
+            }
+        }
 
         // Render the rest of the game objects using Vulkan
         if (auto commandBuffer = vgeRenderer.beginFrame()) {

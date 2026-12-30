@@ -2,6 +2,7 @@
 
 #include "Galaxy/GalaxyScene.h"
 #include "Light/LightScene.h"
+#include "Shader/ShaderScene.h"
 
 // std
 #include <random>
@@ -18,13 +19,35 @@ static SceneEntry entry(std::string name) {
             }};
 }
 
-const std::vector<SceneEntry>& getScenes() {
-    // To add a scene: include its header above and add a line here
-    static const std::vector<SceneEntry> scenes{
+static std::vector<SceneEntry> buildSceneList(bool includeUncompiled) {
+    // To add a C++ scene: include its header above and add a line here
+    std::vector<SceneEntry> scenes{
         entry<GalaxyScene>("galaxy"),
         entry<LightScene>("light"),
     };
+
+    // All shaders use the same class, which gets the shader's name as an extra argument
+    for (const auto& name : ShaderScene::findShaders(includeUncompiled)) {
+        scenes.push_back({name, [name](VgeDevice& device, Renderer& renderer,
+                                       VkDescriptorSetLayout globalSetLayout) {
+                              return std::make_unique<ShaderScene>(device, renderer,
+                                                                   globalSetLayout, name);
+                          }});
+    }
     return scenes;
+}
+
+static std::vector<SceneEntry>& sceneList() {
+    static std::vector<SceneEntry> scenes = buildSceneList(false);
+    return scenes;
+}
+
+const std::vector<SceneEntry>& getScenes() {
+    return sceneList();
+}
+
+void refreshScenes(bool includeUncompiled) {
+    sceneList() = buildSceneList(includeUncompiled);
 }
 
 const SceneEntry& findScene(const std::string& name) {

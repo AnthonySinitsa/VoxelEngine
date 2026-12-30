@@ -113,8 +113,14 @@ if(NOT GLSL_VALIDATOR)
             "  Fedora: sudo dnf install glslang")
 endif()
 
+# The editor compiles shaders itself for hot reload
+target_compile_definitions(${PROJECT_NAME} PRIVATE GLSL_VALIDATOR="${GLSL_VALIDATOR}")
+
 set(SHADER_SOURCE_DIR ${PROJECT_SOURCE_DIR}/shaders)
-file(GLOB_RECURSE GLSL_SOURCE_FILES
+set(SHADER_LIB_DIR ${SHADER_SOURCE_DIR}/lib)
+# CONFIGURE_DEPENDS: notice new shader files on every build
+file(GLOB SHADER_LIB_FILES CONFIGURE_DEPENDS "${SHADER_LIB_DIR}/*.glsl")
+file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS
     "${SHADER_SOURCE_DIR}/*.frag"
     "${SHADER_SOURCE_DIR}/*.vert"
     "${SHADER_SOURCE_DIR}/*.comp"
@@ -126,8 +132,9 @@ foreach(GLSL ${GLSL_SOURCE_FILES})
 
     add_custom_command(
         OUTPUT ${SPIRV}
-        COMMAND ${GLSL_VALIDATOR} -V ${GLSL} -o ${SPIRV}
-        DEPENDS ${GLSL}
+        COMMAND ${GLSL_VALIDATOR} -V -I${SHADER_LIB_DIR} ${GLSL} -o ${SPIRV}
+        # Any shader may include the library, so a change there recompiles them all
+        DEPENDS ${GLSL} ${SHADER_LIB_FILES}
         COMMENT "Compiling shader: ${GLSL}"
     )
     list(APPEND SPIRV_BINARY_FILES ${SPIRV})

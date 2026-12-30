@@ -27,6 +27,9 @@ class Renderer {
     float getAspectRatio() const {
         return vgeSwapChain->extentAspectRatio();
     }
+    VkExtent2D getExtent() const {
+        return vgeSwapChain->getSwapChainExtent();
+    }
     bool isFrameInProgress() const {
         return isFrameStarted;
     }

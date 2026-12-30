@@ -83,6 +83,18 @@ Each build type has its own folder. Once built, start the engine directly, witho
 ./build/release/VgeEngine
 ```
 
+### Writing a screensaver
+A screensaver is one fragment shader in `shaders/screensavers/`. Copy `example.frag` and rename it: the filename is the scene name.
+
+The editor reloads the shader every time you save it, along with anything in `shaders/lib/`, and shows any errors in the panel. New files show up in the scene list by themselves. The screensaver mode doesn't compile anything, so build once before using it.
+
+```bash
+./build/debug/VgeEngine --scene example                  # editor, with sliders
+./build/debug/VgeEngine --screensaver --scene example    # fullscreen
+```
+
+The inputs (`time`, `resolution`, `seed`, ...) and the `PARAMS` block that makes the sliders are explained in `shaders/lib/screensaver.glsl`. The rest of `shaders/lib/` has SDF shapes, noise and colors to `#include`.
+
 ---
 
 ## 🌐 Related Projects

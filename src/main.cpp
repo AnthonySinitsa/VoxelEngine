@@ -15,6 +15,9 @@ int main(int argc, char* argv[]) {
             return EXIT_SUCCESS;
         }
 
+        // The editor compiles shaders itself, so it can also open ones that weren't built yet
+        if (!options.screensaver) vge::refreshScenes(/*includeUncompiled=*/true);
+
         // Before the window opens, so a wrong name fails without a flash
         options.scene = vge::resolveSceneName(options.scene);
 
