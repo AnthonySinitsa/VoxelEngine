@@ -71,8 +71,16 @@ sudo apt install build-essential cmake libvulkan-dev vulkan-tools
 The engine uses an automated build script to handle CMake configuration and shader compilation.
 
 ```bash
-chmod +x unixBuild.sh
-./unixBuild.sh
+./unixBuild.sh                # Debug: validation layers on, for development
+./unixBuild.sh release        # Release: optimized, validation layers off
+./unixBuild.sh debug --run    # build, then start the engine
+```
+
+Each build type has its own folder. Once built, start the engine directly, without building again:
+
+```bash
+./build/debug/VgeEngine
+./build/release/VgeEngine
 ```
 
 ---

@@ -33,28 +33,58 @@ install_dependencies() {
     fi
 }
 
-# Run the dependency check
+# --- Arguments ---
+usage() {
+    echo "Usage: ./unixBuild.sh [debug|release] [--run]"
+    echo "  debug    validation layers on, no optimization (default)"
+    echo "  release  validation layers off, optimized"
+    echo "  --run    start the engine after a successful build"
+}
+
+BUILD_TYPE=Debug
+RUN=false
+for arg in "$@"; do
+    case "$arg" in
+        debug) BUILD_TYPE=Debug ;;
+        release) BUILD_TYPE=Release ;;
+        --run) RUN=true ;;
+        -h | --help) usage; exit 0 ;;
+        *) echo "Unknown argument: $arg"; usage; exit 1 ;;
+    esac
+done
+
+# Work from the project root, wherever the script is called from
+cd "$(dirname "$0")" || exit 1
+
 install_dependencies
 
-# --- Original Build Script ---
-mkdir -p build
-cd build || exit
+BUILD_DIR="build/${BUILD_TYPE,,}"
 
-# Run cmake
-echo "Running CMake..."
-if ! cmake -S ../ -B . -DCMAKE_EXPORT_COMPILE_COMMANDS=ON; then
+# The generator is fixed once a folder is configured, so only choose it the first time
+GENERATOR=()
+if [ ! -f "$BUILD_DIR/CMakeCache.txt" ] && command -v ninja &>/dev/null; then
+    GENERATOR=(-G Ninja)
+fi
+
+echo "Configuring $BUILD_TYPE in $BUILD_DIR..."
+if ! cmake -S . -B "$BUILD_DIR" "${GENERATOR[@]}" -DCMAKE_BUILD_TYPE="$BUILD_TYPE"; then
     echo "CMake configuration failed"
     exit 1
 fi
 
-# Build project
-echo "Building project (including shaders)..."
-if ! make; then
+# clangd looks for this file in build/
+if [ "$BUILD_TYPE" = Debug ]; then
+    ln -sfn debug/compile_commands.json build/compile_commands.json
+fi
+
+echo "Building (including shaders)..."
+if ! cmake --build "$BUILD_DIR" --parallel "$(nproc)"; then
     echo "Build failed"
     exit 1
 fi
 
-# Run the executable from the project root
-cd ..
-echo "Running VgeEngine..."
-./build/VgeEngine
+echo "Done: ./$BUILD_DIR/VgeEngine"
+
+if [ "$RUN" = true ]; then
+    "./$BUILD_DIR/VgeEngine"
+fi

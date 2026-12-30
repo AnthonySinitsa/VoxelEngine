@@ -6,6 +6,13 @@ cmake_minimum_required(VERSION 3.14...3.31)
 
 project(VgeEngine VERSION 0.1.0)
 
+# Without a build type, CMake passes neither -O3 nor -DNDEBUG. Default to Debug so that is explicit.
+# Multi-config generators (Visual Studio) pick the type at build time, so leave them alone.
+get_property(VGE_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT VGE_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug or Release)" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
