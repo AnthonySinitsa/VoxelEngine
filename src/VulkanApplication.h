@@ -37,9 +37,14 @@ private:
     // Must stay first: the window below is created from it
     AppOptions options;
 
-    Window vgeWindow{WIDTH, HEIGHT, "VoxelEngine", options.screensaver, options.monitor};
+    Window vgeWindow{WIDTH,
+                     HEIGHT,
+                     "VoxelEngine",
+                     options.screensaver,
+                     options.monitor,
+                     options.screensaver ? "vge-screensaver" : "vge"};
     VgeDevice vgeDevice{vgeWindow};
-    Renderer vgeRenderer{vgeWindow, vgeDevice};
+    Renderer vgeRenderer{vgeWindow, vgeDevice, /*vsync=*/options.screensaver};
 
     // note: order of desclaration matters
     std::unique_ptr<VgeDescriptorPool> globalPool{};

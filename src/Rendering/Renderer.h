@@ -15,7 +15,7 @@
 namespace vge {
 class Renderer {
    public:
-    Renderer(Window& window, VgeDevice& device);
+    Renderer(Window& window, VgeDevice& device, bool vsync);
     ~Renderer();
 
     Renderer(const Renderer&) = delete;
@@ -57,6 +57,7 @@ class Renderer {
 
     Window& vgeWindow;
     VgeDevice& vgeDevice;
+    bool vsync;
     std::unique_ptr<VgeSwapChain> vgeSwapChain;
     std::vector<VkCommandBuffer> commandBuffers;
 

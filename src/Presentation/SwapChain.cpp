@@ -11,14 +11,14 @@
 
 namespace vge {
 
-VgeSwapChain::VgeSwapChain(VgeDevice& deviceRef, VkExtent2D extent)
-    : device{deviceRef}, windowExtent{extent} {
+VgeSwapChain::VgeSwapChain(VgeDevice& deviceRef, VkExtent2D extent, bool vsync)
+    : device{deviceRef}, windowExtent{extent}, vsync{vsync} {
     init();
 }
 
-VgeSwapChain::VgeSwapChain(VgeDevice& deviceRef, VkExtent2D extent,
+VgeSwapChain::VgeSwapChain(VgeDevice& deviceRef, VkExtent2D extent, bool vsync,
                            std::shared_ptr<VgeSwapChain> previous)
-    : device{deviceRef}, windowExtent{extent}, oldSwapChain{previous} {
+    : device{deviceRef}, windowExtent{extent}, vsync{vsync}, oldSwapChain{previous} {
     init();
 
     // clean up old swap chain since it's no longer needed
@@ -380,20 +380,19 @@ VkSurfaceFormatKHR VgeSwapChain::chooseSwapSurfaceFormat(
 
 VkPresentModeKHR VgeSwapChain::chooseSwapPresentMode(
     const std::vector<VkPresentModeKHR>& availablePresentModes) {
-    for (const auto& availablePresentMode : availablePresentModes) {
-        if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
-            std::cout << "Present mode: Mailbox" << std::endl;
-            return availablePresentMode;
+    // Mailbox renders as fast as it can and shows the newest finished frame: low latency, but the
+    // GPU never rests. Fine for the editor, wasteful for a screensaver.
+    if (!vsync) {
+        for (const auto& availablePresentMode : availablePresentModes) {
+            if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
+                std::cout << "Present mode: Mailbox" << std::endl;
+                return availablePresentMode;
+            }
         }
     }
 
-    // for (const auto &availablePresentMode : availablePresentModes) {
-    //   if (availablePresentMode == VK_PRESENT_MODE_IMMEDIATE_KHR) {
-    //     std::cout << "Present mode: Immediate" << std::endl;
-    //     return availablePresentMode;
-    //   }
-    // }
-
+    // FIFO queues frames and shows one per screen refresh. It's the only mode every driver must
+    // support, so there's no need to look for it in the list.
     std::cout << "Present mode: V-Sync" << std::endl;
     return VK_PRESENT_MODE_FIFO_KHR;
 }

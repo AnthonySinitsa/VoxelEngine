@@ -15,8 +15,8 @@ class VgeSwapChain {
    public:
     static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
-    VgeSwapChain(VgeDevice& deviceRef, VkExtent2D windowExtent);
-    VgeSwapChain(VgeDevice& deviceRef, VkExtent2D windowExtent,
+    VgeSwapChain(VgeDevice& deviceRef, VkExtent2D windowExtent, bool vsync);
+    VgeSwapChain(VgeDevice& deviceRef, VkExtent2D windowExtent, bool vsync,
                  std::shared_ptr<VgeSwapChain> previous);
     ~VgeSwapChain();
 
@@ -93,6 +93,7 @@ class VgeSwapChain {
 
     VgeDevice& device;
     VkExtent2D windowExtent;
+    bool vsync;
 
     VkSwapchainKHR swapChain;
     std::shared_ptr<VgeSwapChain> oldSwapChain;

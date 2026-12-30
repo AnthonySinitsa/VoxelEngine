@@ -9,6 +9,7 @@ struct AppOptions {
     bool screensaver = false;
     bool showHelp = false;
     std::string scene = "galaxy";
+    int fps = 30;             // screensaver frame rate cap, 0 means every screen refresh
     std::string monitor;  // e.g. "DP-1", empty means GLFW's primary monitor
 };
 

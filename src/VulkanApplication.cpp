@@ -9,8 +9,6 @@
 #include "Rendering/Renderer.h"
 #include "Scenes/Galaxy/GalaxyScene.h"
 #include "Scenes/Light/LightScene.h"
-#include "systems/PointLight/PointLightSystem.h"
-#include "systems/RenderSystem.h"
 
 // libs
 #define GLM_FORCE_RADIANS
@@ -23,10 +21,12 @@
 // std
 #include <vulkan/vulkan_core.h>
 
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <memory>
 #include <stdexcept>
+#include <thread>
 
 namespace vge {
 
@@ -87,10 +87,6 @@ void VulkanApplication::run() {
             .build(globalDescriptorSets[i]);
     }
 
-    RenderSystem renderSystem{vgeDevice, vgeRenderer.getSwapChainRenderPass(),
-                              globalSetLayout->getDescriptorSetLayout()};
-    PointLightSystem pointLightSystem{vgeDevice, vgeRenderer.getSwapChainRenderPass(),
-                                      globalSetLayout->getDescriptorSetLayout()};
     Camera camera{};
 
     auto viewerObject = GameObject::createGameObject();
@@ -99,7 +95,23 @@ void VulkanApplication::run() {
 
     auto currentTime = std::chrono::high_resolution_clock::now();
 
+    // Fps cap, for the screensaver only: each frame gets a start time, and we sleep until it comes
+    using Clock = std::chrono::steady_clock;
+    const bool capFps = options.screensaver && options.fps > 0;
+    const auto frameInterval = capFps ? std::chrono::duration_cast<Clock::duration>(
+                                            std::chrono::duration<double>(1.0 / options.fps))
+                                      : Clock::duration::zero();
+    auto nextFrame = Clock::now();
+
+    if (options.screensaver) vgeWindow.closeOnInput();
+
     while (!vgeWindow.shouldClose()) {
+        if (capFps) {
+            std::this_thread::sleep_until(nextFrame);
+            // After a slow frame, carry on from now instead of rushing to catch up
+            nextFrame = std::max(nextFrame + frameInterval, Clock::now());
+        }
+
         glfwPollEvents();
 
         auto newTime = std::chrono::high_resolution_clock::now();
@@ -108,10 +120,8 @@ void VulkanApplication::run() {
                 .count();
         currentTime = newTime;
 
-        if (options.screensaver) {
-            // The camera stays where it is
-            if (input.isEscapePressed(vgeWindow.getGLFWwindow())) break;
-        } else {
+        // In screensaver mode the camera stays where it is
+        if (!options.screensaver) {
             input.update(vgeWindow.getGLFWwindow());  // Toggle mouse lock/unlock
             input.moveInPlaneXZ(vgeWindow.getGLFWwindow(), frameTime,
                                 viewerObject);  // Update camera

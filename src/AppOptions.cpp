@@ -1,14 +1,26 @@
 #include "AppOptions.h"
 
 // std
+#include <charconv>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
 
 namespace vge {
 
+static int parseFps(const std::string& text) {
+    int fps = 0;
+    const char* end = text.data() + text.size();
+    auto [parsedUntil, error] = std::from_chars(text.data(), end, fps);
+    if (error != std::errc{} || parsedUntil != end || fps < 0) {
+        throw std::invalid_argument("--fps needs a whole number, 0 or higher, not " + text);
+    }
+    return fps;
+}
+
 AppOptions parseOptions(int argc, char* argv[]) {
     AppOptions options{};
+    bool fpsGiven = false;
 
     // argv[0] is the program itself, so start at 1
     for (int i = 1; i < argc; i++) {
@@ -28,6 +40,9 @@ AppOptions parseOptions(int argc, char* argv[]) {
             options.scene = nextValue();
         } else if (arg == "--monitor") {
             options.monitor = nextValue();
+        } else if (arg == "--fps") {
+            options.fps = parseFps(nextValue());
+            fpsGiven = true;
         } else if (arg == "--help" || arg == "-h") {
             options.showHelp = true;
         } else {
@@ -39,15 +54,20 @@ AppOptions parseOptions(int argc, char* argv[]) {
         throw std::invalid_argument("--monitor only works together with --screensaver");
     }
 
+    if (fpsGiven && !options.screensaver) {
+        throw std::invalid_argument("--fps only works together with --screensaver");
+    }
+
     return options;
 }
 
 void printUsage() {
     std::cout << "Usage: VgeEngine [options]\n"
                  "  (no options)      open the editor\n"
-                 "  --screensaver     fullscreen, no UI, no cursor (Escape quits)\n"
+                 "  --screensaver     fullscreen, no UI, no cursor (any input quits)\n"
                  "  --scene <name>    scene to start with: galaxy (default) or light\n"
                  "  --monitor <name>  monitor for the screensaver, e.g. DP-1\n"
+                 "  --fps <number>    screensaver fps cap, 30 by default, 0 = screen refresh rate\n"
                  "  --help            show this text\n";
 }
 

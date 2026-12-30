@@ -2,16 +2,19 @@
 
 #include <GLFW/glfw3.h>
 
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
 namespace vge {
-Window::Window(int w, int h, std::string name, bool fullscreen, std::string monitorName)
+Window::Window(int w, int h, std::string name, bool fullscreen, std::string monitorName,
+               std::string appId)
     : width{w},
       height{h},
       isFullscreen{fullscreen},
       windowName{std::move(name)},
-      monitorName{std::move(monitorName)} {
+      monitorName{std::move(monitorName)},
+      appId{std::move(appId)} {
     initWindow();
 }
 
@@ -26,6 +29,7 @@ void Window::initWindow() {
     }
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, appId.c_str());
 
     if (isFullscreen) {
         GLFWmonitor* monitor = findMonitor(monitorName);
@@ -73,6 +77,42 @@ GLFWmonitor* Window::findMonitor(const std::string& name) {
 
 void Window::hideCursor() {
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+}
+
+void Window::closeOnInput() {
+    inputStartTime = glfwGetTime();
+
+    // Only presses count: letting go of the Enter key that started us must not quit
+    glfwSetKeyCallback(window, [](GLFWwindow* w, int, int, int action, int) {
+        if (action == GLFW_PRESS) glfwSetWindowShouldClose(w, GLFW_TRUE);
+    });
+    glfwSetMouseButtonCallback(window, [](GLFWwindow* w, int, int action, int) {
+        if (action == GLFW_PRESS) glfwSetWindowShouldClose(w, GLFW_TRUE);
+    });
+    glfwSetScrollCallback(
+        window, [](GLFWwindow* w, double, double) { glfwSetWindowShouldClose(w, GLFW_TRUE); });
+    glfwSetCursorPosCallback(window, closeOnMouseMove);
+}
+
+void Window::closeOnMouseMove(GLFWwindow* window, double x, double y) {
+    constexpr double GRACE_SECONDS = 0.5;
+    constexpr double MIN_DISTANCE = 10.0;  // pixels, so a nudged desk doesn't quit
+
+    auto vgeWindow = reinterpret_cast<Window*>(glfwGetWindowUserPointer(window));
+
+    // Going fullscreen moves the window under a still cursor, which looks like mouse movement.
+    // So keep updating the starting point until the window has settled.
+    bool settling = glfwGetTime() - vgeWindow->inputStartTime < GRACE_SECONDS;
+    if (settling || !vgeWindow->hasStartMouse) {
+        vgeWindow->startMouseX = x;
+        vgeWindow->startMouseY = y;
+        vgeWindow->hasStartMouse = true;
+        return;
+    }
+
+    if (std::hypot(x - vgeWindow->startMouseX, y - vgeWindow->startMouseY) > MIN_DISTANCE) {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
 }
 
 void Window::createWindowSurface(VkInstance instance, VkSurfaceKHR* surface) {

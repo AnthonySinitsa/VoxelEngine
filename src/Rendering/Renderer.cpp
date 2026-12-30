@@ -8,7 +8,8 @@
 #include <stdexcept>
 
 namespace vge {
-Renderer::Renderer(Window& window, VgeDevice& device) : vgeWindow{window}, vgeDevice{device} {
+Renderer::Renderer(Window& window, VgeDevice& device, bool vsync)
+    : vgeWindow{window}, vgeDevice{device}, vsync{vsync} {
     recreateSwapChain();
     createCommandBuffers();
 }
@@ -27,10 +28,10 @@ void Renderer::recreateSwapChain() {
     vkDeviceWaitIdle(vgeDevice.device());
 
     if (vgeSwapChain == nullptr) {
-        vgeSwapChain = std::make_unique<VgeSwapChain>(vgeDevice, extent);
+        vgeSwapChain = std::make_unique<VgeSwapChain>(vgeDevice, extent, vsync);
     } else {
         std::shared_ptr<VgeSwapChain> oldSwapChain = std::move(vgeSwapChain);
-        vgeSwapChain = std::make_unique<VgeSwapChain>(vgeDevice, extent, oldSwapChain);
+        vgeSwapChain = std::make_unique<VgeSwapChain>(vgeDevice, extent, vsync, oldSwapChain);
 
         if (!oldSwapChain->compareSwapFormats(*vgeSwapChain.get())) {
             throw std::runtime_error("Swap chain image(or depth) format has changed!!!");
