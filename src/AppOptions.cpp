@@ -1,5 +1,7 @@
 #include "AppOptions.h"
 
+#include "Scenes/SceneRegistry.h"
+
 // std
 #include <charconv>
 #include <iostream>
@@ -65,10 +67,13 @@ void printUsage() {
     std::cout << "Usage: VgeEngine [options]\n"
                  "  (no options)      open the editor\n"
                  "  --screensaver     fullscreen, no UI, no cursor (any input quits)\n"
-                 "  --scene <name>    scene to start with: galaxy (default) or light\n"
+                 "  --scene <name>    scene to start with, galaxy by default (see below)\n"
                  "  --monitor <name>  monitor for the screensaver, e.g. DP-1\n"
                  "  --fps <number>    screensaver fps cap, 30 by default, 0 = screen refresh rate\n"
-                 "  --help            show this text\n";
+                 "  --help            show this text\n"
+                 "Scenes: random";
+    for (const auto& scene : getScenes()) std::cout << ", " << scene.name;
+    std::cout << "\n";
 }
 
 }  // namespace vge

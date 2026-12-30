@@ -3,7 +3,7 @@
 #include "../Device/Device.h"
 #include "../Input/Input.h"
 #include "../Rendering/Renderer.h"
-#include "../Scenes/Scene.h"
+#include "../Scenes/SceneManager.h"
 #include "../Window.h"
 
 // libs
@@ -15,7 +15,6 @@
 
 namespace vge {
 
-class Scene;
 class Input;
 
 static void check_vk_result(VkResult err) {
@@ -27,7 +26,7 @@ static void check_vk_result(VkResult err) {
 class VgeImgui {
    public:
     VgeImgui(Window& window, VgeDevice& device, Renderer& renderer, uint32_t imageCount,
-             std::unique_ptr<Scene>* scenePtr, VkDescriptorSetLayout globalSetLayout, Input* input);
+             SceneManager& sceneManager, Input* input);
     ~VgeImgui();
 
     void newFrame();
@@ -52,8 +51,7 @@ class VgeImgui {
     Renderer& vgeRenderer;
     VgeDevice& vgeDevice;
     VkDescriptorPool descriptorPool;
-    std::unique_ptr<Scene>* currentScenePtr;
-    VkDescriptorSetLayout globalSetLayout;
+    SceneManager& sceneManager;
 
     bool show_demo_window = false;
     bool show_another_window = false;

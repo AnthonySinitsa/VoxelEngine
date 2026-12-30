@@ -7,8 +7,6 @@
 #include "Input/Input.h"
 #include "Presentation/SwapChain.h"
 #include "Rendering/Renderer.h"
-#include "Scenes/Galaxy/GalaxyScene.h"
-#include "Scenes/Light/LightScene.h"
 
 // libs
 #define GLM_FORCE_RADIANS
@@ -25,7 +23,6 @@
 #include <cassert>
 #include <chrono>
 #include <memory>
-#include <stdexcept>
 #include <thread>
 
 namespace vge {
@@ -40,7 +37,10 @@ VulkanApplication::VulkanApplication(const AppOptions& options) : options{option
 
     createDescriptorSetLayout();
 
-    currentScene = createScene(options.scene);
+    sceneManager = std::make_unique<SceneManager>(vgeDevice, vgeRenderer,
+                                                  globalSetLayout->getDescriptorSetLayout());
+    sceneManager->requestScene(options.scene);
+    sceneManager->applyRequest();
 
     if (options.screensaver) {
         vgeWindow.hideCursor();
@@ -50,18 +50,11 @@ VulkanApplication::VulkanApplication(const AppOptions& options) : options{option
 
     // Initialize ImGui, for the editor only
     vgeImgui = std::make_unique<VgeImgui>(vgeWindow, vgeDevice, vgeRenderer,
-                                          VgeSwapChain::MAX_FRAMES_IN_FLIGHT, &currentScene,
-                                          globalSetLayout->getDescriptorSetLayout(), &input);
+                                          VgeSwapChain::MAX_FRAMES_IN_FLIGHT, *sceneManager,
+                                          &input);
 }
 
 VulkanApplication::~VulkanApplication() {}
-
-std::unique_ptr<Scene> VulkanApplication::createScene(const std::string& name) {
-    VkDescriptorSetLayout layout = globalSetLayout->getDescriptorSetLayout();
-    if (name == "galaxy") return std::make_unique<GalaxyScene>(vgeDevice, vgeRenderer, layout);
-    if (name == "light") return std::make_unique<LightScene>(vgeDevice, vgeRenderer, layout);
-    throw std::invalid_argument("unknown scene: " + name);
-}
 
 void VulkanApplication::createDescriptorSetLayout() {
     globalSetLayout =
@@ -136,6 +129,10 @@ void VulkanApplication::run() {
         camera.setPerspectiveProjection(glm::radians(50.f), aspect, 0.1f,
                                         1000.f);  // FYI: 1000.f is the clipping plane
 
+        // Switch scenes here, while no frame is being recorded
+        sceneManager->applyRequest();
+        Scene* currentScene = sceneManager->getScene();
+
         // Render the rest of the game objects using Vulkan
         if (auto commandBuffer = vgeRenderer.beginFrame()) {
             int frameIndex = vgeRenderer.getFrameIndex();
@@ -152,12 +149,6 @@ void VulkanApplication::run() {
             ubo.projection = camera.getProjection();
             ubo.view = camera.getView();
             ubo.inverseView = camera.getInverseView();
-
-            // Wait for GPU to finish before destroying scene
-            if (currentScene && currentScene->shouldDestroy) {
-                vkDeviceWaitIdle(vgeDevice.device());
-                currentScene.reset();
-            }
 
             if (currentScene) {
                 currentScene->update(frameInfo);

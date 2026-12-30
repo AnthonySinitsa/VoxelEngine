@@ -2,8 +2,7 @@
 
 #include "../Device/Device.h"
 #include "../Rendering/Renderer.h"
-#include "../Scenes/Galaxy/GalaxyScene.h"
-#include "../Scenes/Light/LightScene.h"
+#include "../Scenes/SceneRegistry.h"
 #include "../Window.h"
 
 // libs
@@ -24,12 +23,10 @@
 namespace vge {
 
 VgeImgui::VgeImgui(Window& window, VgeDevice& device, Renderer& renderer, uint32_t imageCount,
-                   std::unique_ptr<Scene>* scenePtr, VkDescriptorSetLayout globalSetLayout,
-                   Input* input)
+                   SceneManager& sceneManager, Input* input)
     : vgeDevice{device},
       vgeRenderer{renderer},
-      currentScenePtr{scenePtr},
-      globalSetLayout{globalSetLayout},
+      sceneManager{sceneManager},
       input{input} {
     // Set up descriptor pool stored on this instance
     VkDescriptorPoolSize pool_sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLER, 1000},
@@ -250,30 +247,16 @@ void VgeImgui::renderSceneSelector() {
     ImGui::Separator();
     ImGui::Spacing();
 
-    // Scene loading buttons
-    if (ImGui::Button("Load Galaxy Scene")) {
-        // Only create new scene if we don't have one
-        if (!*currentScenePtr) {
-            (*currentScenePtr) =
-                std::make_unique<GalaxyScene>(vgeDevice, vgeRenderer, globalSetLayout);
+    // One entry per registered scene. The switch itself happens before the next frame.
+    for (const auto& entry : getScenes()) {
+        const bool isCurrent = entry.name == sceneManager.getSceneName();
+        if (ImGui::RadioButton(entry.name.c_str(), isCurrent) && !isCurrent) {
+            sceneManager.requestScene(entry.name);
         }
     }
 
-    if (ImGui::Button("Load Light Scene")) {
-        if (!*currentScenePtr) {
-            (*currentScenePtr) =
-                std::make_unique<LightScene>(vgeDevice, vgeRenderer, globalSetLayout);
-        }
-    }
-
-    ImGui::Spacing();
-
-    // Unload button - only enabled if there's a scene loaded
-    if (*currentScenePtr) {
-        if (ImGui::Button("Unload Scene")) {
-            // Mark scene for destruction instead of immediate deletion
-            (*currentScenePtr)->shouldDestroy = true;
-        }
+    if (sceneManager.getScene() && ImGui::Button("Unload Scene")) {
+        sceneManager.requestUnload();
     }
 
     ImGui::Spacing();
@@ -292,8 +275,8 @@ void VgeImgui::runHierarchy() {
     renderCameraControls();
 
     // Only render scene UI if there's an active scene
-    if (*currentScenePtr) {
-        (*currentScenePtr)->renderUI();
+    if (Scene* scene = sceneManager.getScene()) {
+        scene->renderUI();
     }
     renderPerformanceMetrics();
 

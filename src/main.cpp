@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "AppOptions.h"
+#include "Scenes/SceneRegistry.h"
 #include "VulkanApplication.h"
 
 int main(int argc, char* argv[]) {
@@ -13,6 +14,9 @@ int main(int argc, char* argv[]) {
             vge::printUsage();
             return EXIT_SUCCESS;
         }
+
+        // Before the window opens, so a wrong name fails without a flash
+        options.scene = vge::resolveSceneName(options.scene);
 
         // Created inside the try so that startup errors (no GPU, missing shader) get printed too
         vge::VulkanApplication app{options};

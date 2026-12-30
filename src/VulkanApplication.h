@@ -6,14 +6,13 @@
 #include "Game/GameObject.h"
 #include "ImGui/ImGuiManager.h"
 #include "Rendering/Renderer.h"
-#include "Scenes/Scene.h"
+#include "Scenes/SceneManager.h"
 #include "Window.h"
 
 // std
 #include <vulkan/vulkan_core.h>
 
 #include <memory>
-#include <string>
 
 namespace vge {
 class VulkanApplication {
@@ -32,7 +31,6 @@ public:
 private:
     void loadGameObjects();
     void createDescriptorSetLayout();
-    std::unique_ptr<Scene> createScene(const std::string& name);
 
     // Must stay first: the window below is created from it
     AppOptions options;
@@ -51,8 +49,8 @@ private:
     std::unique_ptr<VgeDescriptorSetLayout> globalSetLayout{};
     GameObject::Map gameObjects;
 
+    std::unique_ptr<SceneManager> sceneManager;
     std::unique_ptr<VgeImgui> vgeImgui{};  // stays empty in screensaver mode
-    std::unique_ptr<Scene> currentScene;
     Input input{};
 };
 }  // namespace vge

@@ -12,21 +12,20 @@ class Scene {
     Scene(VgeDevice& device, Renderer& renderer, VkDescriptorSetLayout globalSetLayout)
         : device{device},
           renderer{renderer},
-          globalSetLayout{globalSetLayout},
-          shouldDestroy{false} {}
+          globalSetLayout{globalSetLayout} {}
     virtual ~Scene() = default;
 
     Scene(const Scene&) = delete;
     Scene& operator=(const Scene&) = delete;
 
     virtual void init() = 0;
-    virtual void update(FrameInfo& frameInfo) = 0;
     virtual void render(FrameInfo& frameInfo) = 0;
-    virtual void renderUI() = 0;
-    virtual const char* getName() const = 0;
-    virtual void updateUbo(GlobalUbo& ubo, FrameInfo& frameInfo) = 0;
 
-    bool shouldDestroy{false};
+    // Optional: override only what the scene needs
+    virtual void update(FrameInfo& frameInfo) {}
+    virtual void updateUbo(GlobalUbo& ubo, FrameInfo& frameInfo) {}
+    virtual void renderUI() {}
+
     GameObject::Map& getGameObjects() {
         return gameObjects;
     }
